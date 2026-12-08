@@ -45,13 +45,6 @@ in game. It is not saved: every load starts with skipping on.
 You get nothing you couldn't get by pressing "No" yourself. You just get it
 faster.
 
-## The fine print
-
-- Option 1 for "No" is an educated guess. The server treats anything other
-  than 0 as a no.
-- If the reply packet got lost, the server would think you were still in the
-  event until you zoned again.
-
 ## Install
 
 Drop the `mhexit` folder into Ashita's `addons` folder, then
