@@ -17,7 +17,7 @@
 
 addon.name    = 'mhexit';
 addon.author  = 'iparanza';
-addon.version = '1.2';
+addon.version = '1.3';
 addon.desc    = 'Declines the Mog House exit home point prompt after a job change.';
 addon.link    = 'https://github.com/iparanza/mhexit';
 
@@ -40,9 +40,16 @@ local OFF_EVENT_NO      = 0x40;
 local OFF_EVENT_NUM     = 0x62;
 local OFF_EVENT_PARA    = 0x64;
 local OFF_EVENT_MODE    = 0x66;
+local OFF_SEND_COUNT    = 0xAC;
+
+-- Seconds to wait for a position update before replying on any outgoing packet.
+local REPLY_FALLBACK_SECONDS = 5;
 
 -- The event end packet waiting to be sent, or nil.
 local pending = nil;
+
+-- os.clock() value when the pending reply was built.
+local pendingSince = 0;
 
 -- When false the prompt is left alone. Not saved, so it is true after every load.
 local skipping = true;
@@ -113,21 +120,30 @@ ashita.events.register('packet_in', 'mhexit_packet_in_cb', function (e)
     -- Clear the event fields and the "in event" status, as in a normal zone-in.
     local raw = ffi.cast('uint8_t*', e.data_modified_raw);
     raw[OFF_SERVER_STATUS] = 0;
-    for _, off in ipairs({ OFF_EVENT_NO, OFF_EVENT_NUM, OFF_EVENT_PARA, OFF_EVENT_MODE }) do
+    -- SendCount is the number of event NPCs the client waits for before it
+    -- shows your character. The server sets it to 1 for any zone-in event.
+    for _, off in ipairs({ OFF_EVENT_NO, OFF_EVENT_NUM, OFF_EVENT_PARA, OFF_EVENT_MODE, OFF_SEND_COUNT }) do
         raw[off]     = 0;
         raw[off + 1] = 0;
     end
 
     -- Event end (0x05B): UniqueNo, EndPara, ActIndex, Mode (0 = end), EventNum, EventPara.
-    pending = struct.pack('BBBBIIHHHH', 0x5B, 0x0A, 0x00, 0x00, uniqueNo, DECLINE_OPTION, actIndex, 0, eventNum, EXIT_EVENT_ID):totable();
+    pending      = struct.pack('BBBBIIHHHH', 0x5B, 0x0A, 0x00, 0x00, uniqueNo, DECLINE_OPTION, actIndex, 0, eventNum, EXIT_EVENT_ID):totable();
+    pendingSince = os.clock();
 end);
 
 --[[
 * event: packet_out
 * desc : Sends the reply with the first position update in the new zone.
+*        If none shows up in time, any outgoing packet will do, so the
+*        server is never left thinking you are still in the event.
 --]]
 ashita.events.register('packet_out', 'mhexit_packet_out_cb', function (e)
-    if (pending == nil or e.id ~= 0x015) then
+    if (pending == nil) then
+        return;
+    end
+
+    if (e.id ~= 0x015 and os.clock() - pendingSince < REPLY_FALLBACK_SECONDS) then
         return;
     end
 
