@@ -19,8 +19,6 @@ Thanks, but no. Every time, no.
 
 ## What it does
 
-All of it is in `mhexit/mhexit.lua`, about 140 lines.
-
 1. When the zone-in packet (`0x00A`) carries event 30004, the addon blanks
    the event fields in the client's copy. The prompt never opens and you can
    walk off right away. Every other zone-in is left alone.
