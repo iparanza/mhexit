@@ -1,62 +1,54 @@
-# mhexit: skip the Mog House exit home point prompt
+# mhexit
 
-An Ashita v4 addon for Phoenix, submitted for addon review. It is not on the
-approved list. Do not load it on Phoenix unless staff approve it.
+Tired of clicking "No" to change my home point every time I leave the Mog
+House on a new job. So this clicks it for me.
 
-Status: not tested in game. See "Not verified" below.
+An Ashita v4 addon for Phoenix, here for addon review. It is not on the
+approved list yet, so don't load it on Phoenix until staff say yes.
 
-## What it removes
+## The problem
 
-On Phoenix, leaving the Mog House on a different main job than you entered
-with starts event 30004 in the city you exit to:
+Change main job, walk out of the Mog House, and the moogle's safety
+department stops you at the door:
 
 > For your own safety, it is recommended you set the Mog House exit as your
 > home point after changing jobs.
 > Set this as current home point? Yes / No
 
-The server decides this (`modules/custom/lua/moghouse_exit_homepoint.lua` in
-the Phoenix source). You cannot move until you answer. mhexit answers "No"
-for you and keeps the prompt from opening.
+Thanks, but no. Every time, no.
 
-## How it works
+## What it does
 
-The whole addon is `mhexit/mhexit.lua`, about 90 lines. It does two things.
+All of it is in `mhexit/mhexit.lua`, about 90 lines.
 
-1. Incoming zone-in packet (`0x00A`). If its event id (`EventPara`, offset
-   `0x64`) is 30004, the addon zeroes the event fields (`EventNo`,
-   `EventNum`, `EventPara`, `EventMode`) and the status byte
-   (`server_status`, offset `0x1F`) in the client's copy of the packet. The
-   client then loads the zone as if no event was attached. Any other zone-in
-   packet is left untouched.
-2. Outgoing event end packet (`0x05B`). On the first position update
-   (`0x015`) the client sends in the new zone, the addon adds one event end
-   packet for event 30004 with option 1. This is the packet the client sends
-   when a player closes the prompt. The server ends the event and clears the
-   player's "in event" state.
+1. When the zone-in packet (`0x00A`) carries event 30004, the addon blanks
+   the event fields in the client's copy. The prompt never opens and you can
+   walk off right away. Every other zone-in is left alone.
+2. On your first position update (`0x015`) in the new zone, it sends one
+   event end packet (`0x05B`) for event 30004 with option 1, which is "No".
+   The server closes the event on its side.
 
-The server module sets a home point only when the option is 0 ("Yes"), so
-this addon can never set one.
+## What it doesn't do
 
-## What it does not do
+- Set a home point. The server only does that on option 0 ("Yes"), and this
+  never sends 0.
+- Send anything else. One packet per skipped prompt. No prompt, no packet.
+- Look at monsters, players or anything other than that one zone-in packet.
+- Have commands, settings or memory patches.
 
-- It sends one packet per skipped prompt and nothing else. With no prompt,
-  it sends nothing.
-- It reads no packets other than `0x00A`, and reacts to nothing about
-  monsters, players or the world.
-- It has no commands, no settings and no memory patches.
-- It gives nothing a player could not get by pressing "No". The only gain is
-  not waiting on the prompt.
+You get nothing you couldn't get by pressing "No" yourself. You just get it
+faster.
 
-## Not verified
+## The fine print
 
-- The addon has not been run in game, because unapproved addons may not be
-  used on Phoenix.
-- Option 1 for "No" is an assumption. The real client's value was not
-  captured. Any value other than 0 declines on the server side.
-- If the event end packet were lost, the server would keep the player in the
-  event state until the next zone change.
+- Not tested in game. Unapproved addons can't be used on Phoenix, so it
+  hasn't been.
+- Option 1 for "No" is an educated guess. The server treats anything other
+  than 0 as a no.
+- If the reply packet got lost, the server would think you were still in the
+  event until you zoned again.
 
 ## Install
 
-Copy the `mhexit` folder into Ashita's `addons` folder, then
+Drop the `mhexit` folder into Ashita's `addons` folder, then
 `/addon load mhexit`.
