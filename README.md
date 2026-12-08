@@ -20,11 +20,13 @@ Thanks, but no. Every time, no.
 ## What it does
 
 1. When the zone-in packet (`0x00A`) carries event 30004, the addon blanks
-   the event fields in the client's copy. The prompt never opens and you can
-   walk off right away. Every other zone-in is left alone.
+   the event fields and `SendCount` (the "wait for this many event NPCs"
+   counter) in the client's copy. The prompt never opens and you can walk
+   off right away. Every other zone-in is left alone.
 2. On your first position update (`0x015`) in the new zone, it sends one
    event end packet (`0x05B`) for event 30004 with option 1, which is "No".
-   The server closes the event on its side.
+   The server closes the event on its side. If no position update shows up
+   within 5 seconds, the reply goes out with the next outgoing packet.
 
 ## Actually, I do want that home point
 
@@ -45,8 +47,6 @@ faster.
 
 ## The fine print
 
-- Not tested in game. Unapproved addons can't be used on Phoenix, so it
-  hasn't been.
 - Option 1 for "No" is an educated guess. The server treats anything other
   than 0 as a no.
 - If the reply packet got lost, the server would think you were still in the
