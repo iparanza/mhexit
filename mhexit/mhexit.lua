@@ -1,0 +1,87 @@
+--[[
+* mhexit - Skips the "set the Mog House exit as your home point" prompt.
+*
+* Phoenix starts event 30004 when you leave the Mog House on a different
+* main job than you entered with. The event is carried in the zone-in
+* packet (0x00A). This addon removes the event from that packet, so the
+* client never opens the prompt, and then sends the same event end packet
+* (0x05B) the client would send if you picked "No".
+*
+* It sends exactly one packet per skipped prompt and never sets a home point.
+--]]
+
+addon.name    = 'mhexit';
+addon.author  = 'iparanza';
+addon.version = '1.0';
+addon.desc    = 'Declines the Mog House exit home point prompt after a job change.';
+addon.link    = 'https://github.com/iparanza/mhexit';
+
+require 'common';
+
+local chat = require 'chat';
+local ffi  = require 'ffi';
+
+-- Event id of the Mog House exit home point prompt.
+local EXIT_EVENT_ID = 30004;
+
+-- Value sent as the menu choice. The server only sets a home point on 0 (Yes).
+local DECLINE_OPTION = 1;
+
+-- Offsets into the zone-in packet (0x00A).
+local OFF_UNIQUE_NO     = 0x04;
+local OFF_ACT_INDEX     = 0x08;
+local OFF_SERVER_STATUS = 0x1F;
+local OFF_EVENT_NO      = 0x40;
+local OFF_EVENT_NUM     = 0x62;
+local OFF_EVENT_PARA    = 0x64;
+local OFF_EVENT_MODE    = 0x66;
+
+-- The event end packet waiting to be sent, or nil.
+local pending = nil;
+
+--[[
+* event: packet_in
+* desc : Removes the prompt event from the zone-in packet.
+--]]
+ashita.events.register('packet_in', 'mhexit_packet_in_cb', function (e)
+    if (e.id ~= 0x00A or e.blocked) then
+        return;
+    end
+
+    -- A new zone-in drops any reply that was still waiting.
+    pending = nil;
+
+    if (struct.unpack('H', e.data_modified, OFF_EVENT_PARA + 1) ~= EXIT_EVENT_ID) then
+        return;
+    end
+
+    local uniqueNo = struct.unpack('I', e.data_modified, OFF_UNIQUE_NO + 1);
+    local actIndex = struct.unpack('H', e.data_modified, OFF_ACT_INDEX + 1);
+    local eventNum = struct.unpack('H', e.data_modified, OFF_EVENT_NUM + 1);
+
+    -- Clear the event fields and the "in event" status, as in a normal zone-in.
+    local raw = ffi.cast('uint8_t*', e.data_modified_raw);
+    raw[OFF_SERVER_STATUS] = 0;
+    for _, off in ipairs({ OFF_EVENT_NO, OFF_EVENT_NUM, OFF_EVENT_PARA, OFF_EVENT_MODE }) do
+        raw[off]     = 0;
+        raw[off + 1] = 0;
+    end
+
+    -- Event end (0x05B): UniqueNo, EndPara, ActIndex, Mode (0 = end), EventNum, EventPara.
+    pending = struct.pack('BBBBIIHHHH', 0x5B, 0x0A, 0x00, 0x00, uniqueNo, DECLINE_OPTION, actIndex, 0, eventNum, EXIT_EVENT_ID):totable();
+end);
+
+--[[
+* event: packet_out
+* desc : Sends the reply with the first position update in the new zone.
+--]]
+ashita.events.register('packet_out', 'mhexit_packet_out_cb', function (e)
+    if (pending == nil or e.id ~= 0x015) then
+        return;
+    end
+
+    AshitaCore:GetPacketManager():AddOutgoingPacket(0x05B, pending);
+    pending = nil;
+
+    print(chat.header(addon.name):append(chat.message('Declined the Mog House exit home point prompt.')));
+end);
