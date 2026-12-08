@@ -19,7 +19,7 @@ Thanks, but no. Every time, no.
 
 ## What it does
 
-All of it is in `mhexit/mhexit.lua`, about 90 lines.
+All of it is in `mhexit/mhexit.lua`, about 120 lines.
 
 1. When the zone-in packet (`0x00A`) carries event 30004, the addon blanks
    the event fields in the client's copy. The prompt never opens and you can
@@ -28,13 +28,19 @@ All of it is in `mhexit/mhexit.lua`, about 90 lines.
    event end packet (`0x05B`) for event 30004 with option 1, which is "No".
    The server closes the event on its side.
 
+## Actually, I do want that home point
+
+`/mhexit off` and the moogle gets to ask again. `/mhexit on` sends it back to
+its desk. Plain `/mhexit` flips between the two. It is not saved: every load
+starts with skipping on.
+
 ## What it doesn't do
 
 - Set a home point. The server only does that on option 0 ("Yes"), and this
   never sends 0.
 - Send anything else. One packet per skipped prompt. No prompt, no packet.
 - Look at monsters, players or anything other than that one zone-in packet.
-- Have commands, settings or memory patches.
+- Have settings files or memory patches.
 
 You get nothing you couldn't get by pressing "No" yourself. You just get it
 faster.

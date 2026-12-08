@@ -8,11 +8,15 @@
 * (0x05B) the client would send if you picked "No".
 *
 * It sends exactly one packet per skipped prompt and never sets a home point.
+*
+* /mhexit      - Turns skipping off or on. Off lets the prompt through.
+* /mhexit on   - Skip the prompt (default on load).
+* /mhexit off  - Show the prompt, so you can set the home point yourself.
 --]]
 
 addon.name    = 'mhexit';
 addon.author  = 'iparanza';
-addon.version = '1.0';
+addon.version = '1.1';
 addon.desc    = 'Declines the Mog House exit home point prompt after a job change.';
 addon.link    = 'https://github.com/iparanza/mhexit';
 
@@ -39,6 +43,34 @@ local OFF_EVENT_MODE    = 0x66;
 -- The event end packet waiting to be sent, or nil.
 local pending = nil;
 
+-- When false the prompt is left alone. Not saved, so it is true after every load.
+local skipping = true;
+
+--[[
+* event: command
+* desc : Handles /mhexit [on|off].
+--]]
+ashita.events.register('command', 'mhexit_command_cb', function (e)
+    local args = e.command:args();
+    if (#args == 0 or args[1]:lower() ~= '/mhexit') then
+        return;
+    end
+
+    e.blocked = true;
+
+    local arg = (args[2] or ''):lower();
+    if (arg == 'on') then
+        skipping = true;
+    elseif (arg == 'off') then
+        skipping = false;
+    else
+        skipping = not skipping;
+    end
+
+    local state = skipping and 'Skipping the home point prompt.' or 'Prompt is back on. You will be asked on your next job change exit.';
+    print(chat.header(addon.name):append(chat.message(state)));
+end);
+
 --[[
 * event: packet_in
 * desc : Removes the prompt event from the zone-in packet.
@@ -50,6 +82,10 @@ ashita.events.register('packet_in', 'mhexit_packet_in_cb', function (e)
 
     -- A new zone-in drops any reply that was still waiting.
     pending = nil;
+
+    if (not skipping) then
+        return;
+    end
 
     if (struct.unpack('H', e.data_modified, OFF_EVENT_PARA + 1) ~= EXIT_EVENT_ID) then
         return;
