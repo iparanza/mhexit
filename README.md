@@ -19,7 +19,7 @@ Thanks, but no. Every time, no.
 
 ## What it does
 
-All of it is in `mhexit/mhexit.lua`, about 120 lines.
+All of it is in `mhexit/mhexit.lua`, about 140 lines.
 
 1. When the zone-in packet (`0x00A`) carries event 30004, the addon blanks
    the event fields in the client's copy. The prompt never opens and you can
@@ -31,8 +31,8 @@ All of it is in `mhexit/mhexit.lua`, about 120 lines.
 ## Actually, I do want that home point
 
 `/mhexit off` and the moogle gets to ask again. `/mhexit on` sends it back to
-its desk. Plain `/mhexit` flips between the two. It is not saved: every load
-starts with skipping on.
+its desk. Plain `/mhexit` flips between the two, and `/mhexit help` lists all of this
+in game. It is not saved: every load starts with skipping on.
 
 ## What it doesn't do
 

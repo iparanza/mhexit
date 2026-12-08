@@ -12,11 +12,12 @@
 * /mhexit      - Turns skipping off or on. Off lets the prompt through.
 * /mhexit on   - Skip the prompt (default on load).
 * /mhexit off  - Show the prompt, so you can set the home point yourself.
+* /mhexit help - List the commands and the current state.
 --]]
 
 addon.name    = 'mhexit';
 addon.author  = 'iparanza';
-addon.version = '1.1';
+addon.version = '1.2';
 addon.desc    = 'Declines the Mog House exit home point prompt after a job change.';
 addon.link    = 'https://github.com/iparanza/mhexit';
 
@@ -48,7 +49,7 @@ local skipping = true;
 
 --[[
 * event: command
-* desc : Handles /mhexit [on|off].
+* desc : Handles /mhexit [on|off|help].
 --]]
 ashita.events.register('command', 'mhexit_command_cb', function (e)
     local args = e.command:args();
@@ -59,6 +60,20 @@ ashita.events.register('command', 'mhexit_command_cb', function (e)
     e.blocked = true;
 
     local arg = (args[2] or ''):lower();
+    if (arg == 'help') then
+        local lines = {
+            '/mhexit      - Flip between skipping and showing the prompt.',
+            '/mhexit on   - Skip the home point prompt.',
+            '/mhexit off  - Show the prompt, so you can set the home point.',
+            '/mhexit help - Show this list.',
+            string.format('Right now: %s.', skipping and 'skipping' or 'showing'),
+        };
+        for _, line in ipairs(lines) do
+            print(chat.header(addon.name):append(chat.message(line)));
+        end
+        return;
+    end
+
     if (arg == 'on') then
         skipping = true;
     elseif (arg == 'off') then
