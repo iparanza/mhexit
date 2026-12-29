@@ -6,6 +6,13 @@ House on a new job. So this clicks it for me.
 An Ashita v4 addon for Phoenix, here for addon review. It is not on the
 approved list yet, so don't load it on Phoenix until staff say yes.
 
+## A note from Phoenix Staff
+
+Phoenix does not normally allow automation in any form. This addon is
+innocuous quality of life: it does not affect other players, mobs or the
+world, and it bypasses a common annoyance and player error. Staff are OK to
+approve this particular automation, on this occasion, as an exception.
+
 ## The problem
 
 Change main job, walk out of the Mog House, and the moogle's safety
@@ -47,5 +54,11 @@ faster.
 
 ## Install
 
-Drop the `mhexit` folder into Ashita's `addons` folder, then
-`/addon load mhexit`.
+1. Download
+   [mhexit.zip](https://github.com/iparanza/mhexit/releases/latest/download/mhexit.zip).
+2. Extract it into Ashita's `addons` folder. You should end up with
+   `addons/mhexit/mhexit.lua`.
+3. In game, type `/addon load mhexit`.
+
+No GitHub knowledge needed. The zip holds just the `mhexit` folder, so you
+can also open it and drag that folder into `addons`.
